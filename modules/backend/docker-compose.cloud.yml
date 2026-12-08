@@ -1,0 +1,4 @@
+services:
+  worker:
+    build:
+      dockerfile: modules/backend/Dockerfile.worker.cloud

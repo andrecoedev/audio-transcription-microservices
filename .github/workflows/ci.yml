@@ -70,6 +70,7 @@ jobs:
           cache-dependency-path: |
             modules/backend/requirements.api.txt
             modules/backend/requirements.test.txt
+            modules/backend/requirements.worker-cloud.txt
       - name: Install test dependencies
         run: python -m pip install -r requirements.test.txt
       - name: Install media integration test tools
