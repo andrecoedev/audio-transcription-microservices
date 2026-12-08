@@ -18,7 +18,7 @@ Decisões do usuário (2026-12-07):
 | 1 | Medir a linha de base com gravações reais | feito; falta referência humana opcional | `docs/real-audio-baseline` · PR #36 |
 | 2 | Worker leve sem ML | feito; falta job real (vai na tarefa 3) | `feat/cloud-worker` · PR #37 |
 | 3 | Áudio longo no AssemblyAI e cota em horas | feito | `feat/long-audio-limits` · PR #38 |
-| 4 | Editor de segmentos | pendente | — |
+| 4 | Editor de segmentos | feito | `feat/segment-editor` · PR #39 |
 | 5 | Modelos de saída por nicho | pendente | — |
 | 6 | Exportação DOCX | pendente | — |
 | 7 | Cortes de legado | pendente | — |
@@ -64,3 +64,13 @@ Decisões do usuário (2026-12-07):
 - **Gasto acumulado no AssemblyAI:** cerca de US$0,63.
 - **Integração (PG + Redis):** 99 testes ok. Três testes de `test_beta_journey_runtime.py` falham também em `origin/dev`, porque exigem o compose de homologação. É dívida que já existia.
 - **Observação:** há branches locais com commits fora de `dev` e sem PR (de 02/12): `fix/beta-transcription-readiness-20261202`, `dot/beta-live-transcription-status` e `dot/beta-ux-readiness`. Não foram tocados.
+
+### Tarefa 4 (2026-12-07)
+- **API:** `PATCH /meetings/{id}/segments/{index}` (texto e/ou falante). Guarda o original na primeira edição. O `GET /transcript` expõe `index`.
+- **UI:** editor inline no MeetingDetail (`SegmentEditor.jsx`), implementado por um subagente e revisado.
+- **Testes:** backend com 589 ok, frontend com 377 ok, lint e build ok. Não testado em navegador real.
+
+### Próxima sessão: como retomar
+1. Revisar e fazer merge dos PRs #35 a #39 em `dev`. São independentes entre si, mas o #38 e o #37 foram testados juntos.
+2. Tarefa 5 (modelos de saída por nicho): partir de `origin/dev` já com os merges.
+3. Tarefas 8 (texto jurídico) e 9 (VPS e domínio) dependem de ação do usuário.
