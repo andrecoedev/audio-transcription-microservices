@@ -142,6 +142,11 @@ export const audioService = {
     return data
   },
 
+  async updateSegment(meetingId, index, changes) {
+    const { data } = await api.patch(`/meetings/${meetingId}/segments/${index}`, changes)
+    return data
+  },
+
   async deleteMeeting(id) {
     const { data } = await api.delete(`/meetings/${id}`)
     return data

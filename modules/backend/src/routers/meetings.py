@@ -3,6 +3,7 @@
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
+from sqlalchemy.orm.attributes import flag_modified
 
 from ..authorization import enforce_transcription_access, ownership_filter
 from ..database import get_db
@@ -21,6 +22,11 @@ class MeetingTitleUpdate(BaseModel):
 
 class SpeakerNameUpdate(BaseModel):
     display_name: str = Field(min_length=1, max_length=100)
+
+
+class SegmentUpdate(BaseModel):
+    text: str | None = Field(default=None, min_length=1, max_length=20000)
+    speaker: str | None = Field(default=None, min_length=1, max_length=100)
 
 
 def _get_owned_meeting(db: Session, meeting_id: int, user: TokenData) -> Meeting:
@@ -167,6 +173,51 @@ def rename_meeting_speaker(
     )
     db.commit()
     return {"id": speaker.speaker_id, "display_name": speaker.display_name}
+
+
+@router.patch("/{meeting_id}/segments/{segment_index}")
+def update_meeting_segment(
+    meeting_id: int,
+    segment_index: int,
+    payload: SegmentUpdate,
+    db: Session = Depends(get_db),
+    user: TokenData = Depends(require_scope("transcribe")),
+):
+    meeting = _get_owned_meeting(db, meeting_id, user)
+    transcription = meeting.transcription
+    segments = [dict(segment) for segment in transcription.segments or []]
+    if not 0 <= segment_index < len(segments):
+        raise HTTPException(status_code=404, detail="Segment not found")
+    if payload.text is None and payload.speaker is None:
+        raise HTTPException(status_code=422, detail="Nothing to update")
+    segment = segments[segment_index]
+    if payload.text is not None:
+        text = payload.text.strip()
+        if not text:
+            raise HTTPException(status_code=422, detail="Segment text cannot be blank")
+        segment.setdefault("original_text", segment.get("text", ""))
+        segment["text"] = text
+    if payload.speaker is not None:
+        if payload.speaker not in {speaker.speaker_id for speaker in meeting.speakers}:
+            raise HTTPException(status_code=422, detail="Unknown speaker")
+        segment.setdefault("original_speaker", segment.get("speaker"))
+        segment["speaker"] = payload.speaker
+    segment["edited"] = True
+    transcription.segments = segments
+    flag_modified(transcription, "segments")
+    transcription.word_count = sum(len(str(item.get("text", "")).split()) for item in segments)
+    append_audit_event(
+        db,
+        event="meeting.segment_edited",
+        actor_user_id=user.user_id,
+        resource_type="meeting",
+        resource_id=meeting.id,
+        metadata={"segment_index": segment_index},
+    )
+    db.commit()
+    names = {speaker.speaker_id: speaker.display_name for speaker in meeting.speakers}
+    edited = next(item for item in ordered_segments(segments) if item["index"] == segment_index)
+    return {**edited, "speaker_display_name": names.get(edited.get("speaker"))}
 
 
 @router.delete("/{meeting_id}")

@@ -6,7 +6,7 @@ import { audioService } from '../services/audioService'
 
 vi.mock('../services/audioService', () => ({ audioService: {
   getMeeting: vi.fn(), getMeetingTranscript: vi.fn(), updateMeetingTitle: vi.fn(), renameMeetingSpeaker: vi.fn(), deleteMeeting: vi.fn(),
-  getMeetingMinutes: vi.fn(),
+  getMeetingMinutes: vi.fn(), updateSegment: vi.fn(),
 } }))
 vi.mock('react-hot-toast', () => ({ default: { error: vi.fn(), success: vi.fn() } }))
 import toast from 'react-hot-toast'
@@ -138,6 +138,74 @@ it('keeps title and speaker rename controls connected to the existing APIs', asy
   fireEvent.change(screen.getByLabelText('Nome de SPEAKER_00'), { target: { value: 'Ana Silva' } })
   fireEvent.click(screen.getByRole('button', { name: 'Renomear' }))
   expect(audioService.renameMeetingSpeaker).toHaveBeenCalledWith('7', 'SPEAKER_00', 'Ana Silva')
+})
+
+function mockEditableTranscript() {
+  audioService.getMeeting.mockResolvedValue({ id: 7, title: 'Product sync', created_at: '2026-10-01T12:00:00Z', duration_seconds: 120,
+    status: 'completed', speakers: [{ id: 'SPEAKER_00', display_name: 'Ana' }, { id: 'SPEAKER_01', display_name: 'Rui' }] })
+  audioService.getMeetingTranscript.mockResolvedValue({ segments: [
+    { index: 10, order: 0, speaker: 'SPEAKER_00', speaker_display_name: 'Ana', start: 1, end: 3, text: 'Decidir o lançamento.' },
+    { index: 11, order: 1, speaker: 'SPEAKER_01', speaker_display_name: 'Rui', start: 4, end: 6, text: 'Revisar métricas.' },
+  ] })
+}
+
+it('edits segment text and speaker and marks it as edited', async () => {
+  mockEditableTranscript()
+  audioService.updateSegment.mockResolvedValue({ index: 10, order: 0, speaker: 'SPEAKER_01', speaker_display_name: 'Rui', start: 1, end: 3,
+    text: 'Adiar o lançamento.', edited: true, original_text: 'Decidir o lançamento.', original_speaker: 'SPEAKER_00' })
+  renderMeeting()
+  await screen.findByText('Decidir o lançamento.')
+  fireEvent.click(screen.getAllByRole('button', { name: 'Editar' })[0])
+  fireEvent.change(screen.getByRole('textbox', { name: 'Texto do trecho' }), { target: { value: 'Adiar o lançamento.' } })
+  fireEvent.change(screen.getByRole('combobox', { name: 'Falante' }), { target: { value: 'SPEAKER_01' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Salvar' }))
+  await waitFor(() => expect(audioService.updateSegment).toHaveBeenCalledWith('7', 10, { text: 'Adiar o lançamento.', speaker: 'SPEAKER_01' }))
+  expect(await screen.findByText('Adiar o lançamento.')).toBeTruthy()
+  expect(screen.queryByRole('textbox', { name: 'Texto do trecho' })).toBeNull()
+  expect(screen.getByText('editado')).toBeTruthy()
+  expect(screen.getByText('ver original')).toBeTruthy()
+})
+
+it('sends only the changed fields and blocks saving blank text', async () => {
+  mockEditableTranscript()
+  audioService.updateSegment.mockResolvedValue({ index: 11, order: 1, speaker: 'SPEAKER_01', text: 'Revisar tudo.', edited: true })
+  renderMeeting()
+  await screen.findByText('Revisar métricas.')
+  fireEvent.click(screen.getAllByRole('button', { name: 'Editar' })[1])
+  const textbox = screen.getByRole('textbox', { name: 'Texto do trecho' })
+  fireEvent.change(textbox, { target: { value: '   ' } })
+  expect(screen.getByRole('button', { name: 'Salvar' }).disabled).toBe(true)
+  fireEvent.change(textbox, { target: { value: 'Revisar tudo.' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Salvar' }))
+  await waitFor(() => expect(audioService.updateSegment).toHaveBeenCalledWith('7', 11, { text: 'Revisar tudo.' }))
+})
+
+it('shows an alert and keeps the editor open when saving a segment fails', async () => {
+  mockEditableTranscript()
+  audioService.updateSegment.mockRejectedValue(new Error('boom'))
+  renderMeeting()
+  await screen.findByText('Decidir o lançamento.')
+  fireEvent.click(screen.getAllByRole('button', { name: 'Editar' })[0])
+  fireEvent.change(screen.getByRole('textbox', { name: 'Texto do trecho' }), { target: { value: 'Novo texto' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Salvar' }))
+  expect((await screen.findByRole('alert')).textContent).toContain('Não foi possível salvar o trecho')
+  expect(screen.getByRole('textbox', { name: 'Texto do trecho' }).value).toBe('Novo texto')
+  expect(screen.getByRole('button', { name: 'Salvar' }).disabled).toBe(false)
+})
+
+it('cancels segment editing with the button or Escape and restores the original text', async () => {
+  mockEditableTranscript()
+  renderMeeting()
+  await screen.findByText('Decidir o lançamento.')
+  fireEvent.click(screen.getAllByRole('button', { name: 'Editar' })[0])
+  fireEvent.change(screen.getByRole('textbox', { name: 'Texto do trecho' }), { target: { value: 'Rascunho' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }))
+  expect(screen.getByText('Decidir o lançamento.')).toBeTruthy()
+  fireEvent.click(screen.getAllByRole('button', { name: 'Editar' })[0])
+  expect(screen.getByRole('textbox', { name: 'Texto do trecho' }).value).toBe('Decidir o lançamento.')
+  fireEvent.keyDown(screen.getByRole('textbox', { name: 'Texto do trecho' }), { key: 'Escape' })
+  expect(screen.queryByRole('textbox', { name: 'Texto do trecho' })).toBeNull()
+  expect(audioService.updateSegment).not.toHaveBeenCalled()
 })
 
 it('reports pending file cleanup after deleting a meeting', async () => {

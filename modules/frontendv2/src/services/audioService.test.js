@@ -19,7 +19,9 @@ it('uses durable meeting endpoints for metadata, transcript and edits', async ()
   await audioService.getMeetingTranscript(42)
   await audioService.updateMeetingTitle(42, 'Título')
   await audioService.renameMeetingSpeaker(42, 'SPEAKER_00', 'Maria')
+  await audioService.updateSegment(42, 3, { text: 'Novo' })
   await audioService.deleteMeeting(42)
+  expect(api.patch).toHaveBeenCalledWith('/meetings/42/segments/3', { text: 'Novo' })
   expect(api.get.mock.calls.map(([path]) => path)).toEqual([
     '/meetings', '/meetings/42', '/meetings/42/transcript',
   ])

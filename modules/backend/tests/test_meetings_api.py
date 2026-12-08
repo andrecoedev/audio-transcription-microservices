@@ -182,3 +182,42 @@ def test_deleting_transcription_also_removes_meeting(db_context, auth_headers):
         assert db.query(MeetingSpeaker).count() == 0
     finally:
         db.close()
+
+
+def test_segment_text_and_speaker_edits_persist_with_original(db_context, auth_headers):
+    meeting_id = _seed_meeting(db_context["session_factory"])
+    client = db_context["client"]
+    transcript = client.get(f"/meetings/{meeting_id}/transcript", headers=auth_headers()).json()
+    first = transcript["segments"][0]
+    assert (first["index"], first["text"]) == (1, "primeiro")
+
+    edited = client.patch(f"/meetings/{meeting_id}/segments/1",
+                          json={"text": "  primeiro corrigido ", "speaker": "SPEAKER_01"}, headers=auth_headers())
+    assert edited.status_code == 200
+    assert edited.json()["text"] == "primeiro corrigido"
+    assert edited.json()["speaker"] == "SPEAKER_01" and edited.json()["edited"] is True
+
+    again = client.patch(f"/meetings/{meeting_id}/segments/1", json={"text": "final"}, headers=auth_headers())
+    assert again.json()["original_text"] == "primeiro"
+    assert again.json()["original_speaker"] == "SPEAKER_00"
+    transcript = client.get(f"/meetings/{meeting_id}/transcript", headers=auth_headers()).json()
+    assert transcript["text"] == "final\nsegundo"
+    db = db_context["session_factory"]()
+    try:
+        assert db.get(Transcription, meeting_id).word_count == 2
+    finally:
+        db.close()
+
+
+def test_segment_edit_validation_and_ownership(db_context, auth_headers):
+    meeting_id = _seed_meeting(db_context["session_factory"])
+    other_id = _seed_meeting(db_context["session_factory"], user_id=2, username="bob")
+    client = db_context["client"]
+    patch = lambda mid, idx, body: client.patch(f"/meetings/{mid}/segments/{idx}", json=body, headers=auth_headers())
+    assert patch(meeting_id, 5, {"text": "x"}).status_code == 404
+    assert patch(meeting_id, -1, {"text": "x"}).status_code == 404
+    assert patch(meeting_id, 0, {}).status_code == 422
+    assert patch(meeting_id, 0, {"text": "   "}).status_code == 422
+    assert patch(meeting_id, 0, {"speaker": "UNKNOWN"}).status_code == 422
+    assert patch(other_id, 0, {"text": "invasão"}).status_code == 404
+    assert client.patch(f"/meetings/{meeting_id}/segments/0", json={"text": "x"}).status_code == 401

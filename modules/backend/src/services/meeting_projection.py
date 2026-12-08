@@ -17,10 +17,11 @@ def ordered_segments(segments: list[dict] | None) -> list[dict]:
         {
             **segment,
             "order": order,
+            "index": original_index,
             "start": float(segment["start"]),
             "end": float(segment["end"]),
         }
-        for order, (_original_index, segment) in enumerate(indexed)
+        for order, (original_index, segment) in enumerate(indexed)
     ]
 
 
