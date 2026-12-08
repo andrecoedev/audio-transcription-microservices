@@ -15,8 +15,8 @@ Decisões do usuário (2026-12-07):
 | # | Tarefa | Estado | Branch / PR |
 |---|---|---|---|
 | 0 | Fechar a branch atual | feito | `fix/firebase-upload-limits` · PR #35 → dev |
-| 1 | Medir a linha de base com gravações reais | feito; falta referência humana opcional | `docs/real-audio-baseline` |
-| 2 | Worker leve sem ML | pendente | — |
+| 1 | Medir a linha de base com gravações reais | feito; falta referência humana opcional | `docs/real-audio-baseline` · PR #36 |
+| 2 | Worker leve sem ML | feito; falta job real (vai na tarefa 3) | `feat/cloud-worker` · PR #37 |
 | 3 | Áudio longo no AssemblyAI e cota em horas | pendente | — |
 | 4 | Editor de segmentos | pendente | — |
 | 5 | Modelos de saída por nicho | pendente | — |
@@ -45,3 +45,14 @@ Decisões do usuário (2026-12-07):
 - **Escolha:** AssemblyAI para o online. É mais rápido, separa falantes e tem qualidade próxima ou melhor.
 - **Dados privados:** áudio, transcrições e `TRECHOS.md` ficam fora do repositório, no scratchpad da sessão, que é temporário.
 - **Opcional:** o usuário transcrever 5 a 10 min à mão para calcular o WER real.
+
+### Tarefa 2 (2026-12-07)
+- **Arquivos:** `Dockerfile.worker.cloud`, `compose.cloud.yaml` e `requirements.worker-cloud.txt`. O `requirements.test.txt` agora depende deste último.
+- **Guarda:** `tests/test_cloud_worker_imports.py` bloqueia imports de ML.
+- **Validação:**
+  - venv limpa com Python 3.11 e 588 testes ok;
+  - imagem de 1,32 GB;
+  - stack isolada `-p usagicloud` saudável.
+
+  A stack foi parada, com os volumes de teste preservados. O Docker Desktop foi ligado nesta sessão.
+- **PRs abertos aguardando merge do usuário:** #35, #36 e #37, todos para `dev`. As branches seguintes partem de `origin/dev`.
