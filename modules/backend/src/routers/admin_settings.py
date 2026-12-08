@@ -4,6 +4,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from decimal import Decimal
 from sqlalchemy.orm import Session
 
+from ..config import AUDIO_SECONDS_CAP, UPLOAD_MB_CAP
 from ..database import get_db
 from ..security import TokenData, require_admin
 from ..services.beta_settings import (settings_view, initialize_policy, update_policy,
@@ -74,8 +75,8 @@ class AssemblyInput(RevisionInput):
 
 
 class LimitsInput(RevisionInput):
-    max_audio_seconds: int | None = Field(default=None, ge=1, le=600)
-    max_upload_mb: int | None = Field(default=None, ge=1, le=100)
+    max_audio_seconds: int | None = Field(default=None, ge=1, le=AUDIO_SECONDS_CAP)
+    max_upload_mb: int | None = Field(default=None, ge=1, le=UPLOAD_MB_CAP)
     max_stored_bytes: int | None = Field(default=None, ge=0, le=1099511627776)
     max_queued_per_account: int | None = Field(default=None, ge=1, le=100)
     max_processing_per_account: int | None = Field(default=None, ge=1, le=10)
