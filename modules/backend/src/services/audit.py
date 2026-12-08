@@ -36,6 +36,7 @@ ALLOWED_EVENTS = {
     "meeting.created",
     "meeting.title_updated",
     "meeting.speaker_renamed",
+    "meeting.segment_edited",
     "meeting.deleted",
     "meeting_action.created",
     "meeting_action.updated",
