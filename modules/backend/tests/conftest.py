@@ -13,6 +13,8 @@ if str(BACKEND_ROOT) not in sys.path:
 # condicionais de autenticação são construídas no registro das rotas.
 os.environ.update(
     {
+        # A developer's local .env (e.g. LARGE_UPLOAD_USER_IDS) must not change test outcomes.
+        "SETTINGS_ENV_FILE": str(BACKEND_ROOT / "tests" / ".env.absent"),
         "APP_ENV": "test",
         "AUTH_MODE": "strict",
         "AUTH_PROTECT_PROCESSING": "true",
