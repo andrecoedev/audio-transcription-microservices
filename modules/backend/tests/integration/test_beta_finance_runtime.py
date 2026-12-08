@@ -46,7 +46,8 @@ def test_concurrent_workers_respect_single_external_slot(postgres_session_factor
     assert sorted(results, key=str) == sorted(["attempted", 429], key=str)
     with postgres_session_factory() as db:
         assert db.query(PlatformProviderCall).filter_by(state="attempted").count() == 1
-        assert db.get(PlatformProviderBudget, "assemblyai").reserved_cents == Decimal("4.21666668")
+        # 60 s attempted call + the queued call's worst-case hold (AAI_MAX_AUDIO_SECONDS = 3 h) at US$0.23/h.
+        assert db.get(PlatformProviderBudget, "assemblyai").reserved_cents == Decimal("69.38333334")
 
 
 def test_new_migration_cannot_drop_manual_reconciliation_of_legacy_call(
