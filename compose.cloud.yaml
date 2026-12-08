@@ -1,0 +1,5 @@
+# Cloud deployment: same stack, Worker without Torch/CUDA (AssemblyAI + Gemini/Groq).
+include:
+  - path:
+      - modules/backend/docker-compose.yml
+      - modules/backend/docker-compose.cloud.yml

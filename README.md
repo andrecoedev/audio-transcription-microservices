@@ -35,6 +35,13 @@ GPU opcional, mantendo a mesma matriz estável:
 docker compose -p usagidev --env-file modules/backend/.env -f compose.gpu.yaml up --build -d
 ```
 
+Servidor sem GPU (só AssemblyAI e Gemini/Groq, Worker sem Torch/CUDA):
+```powershell
+docker compose -p usagicloud --env-file modules/backend/.env -f compose.cloud.yaml up --build -d
+```
+Nesse modo, jobs de Whisper e Pyannote locais não estão disponíveis
+(`LOCAL_TRANSCRIPTION_ENABLED=false`, que é o padrão).
+
 O Compose da raiz inicia frontend React, PostgreSQL, Redis, Alembic, API e Worker
 em containers separados do mesmo projeto. `-p usagidev` mantém os volumes de
 desenvolvimento já identificados; não troque o nome do projeto sem verificar

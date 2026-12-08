@@ -1,0 +1,8 @@
+# Cloud Worker: AssemblyAI transcription and Gemini/Groq intelligence only.
+# No Torch, CUDA, Faster-Whisper, Pyannote or librosa (see Dockerfile.worker.cloud).
+-r requirements.api.txt
+requests==2.33.0
+httpx==0.28.1
+numpy<2
+assemblyai==0.40.2
+google-generativeai==0.8.5
