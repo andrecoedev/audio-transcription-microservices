@@ -17,7 +17,7 @@ Decisões do usuário (2026-12-07):
 | 0 | Fechar a branch atual | feito | `fix/firebase-upload-limits` · PR #35 → dev |
 | 1 | Medir a linha de base com gravações reais | feito; falta referência humana opcional | `docs/real-audio-baseline` · PR #36 |
 | 2 | Worker leve sem ML | feito; falta job real (vai na tarefa 3) | `feat/cloud-worker` · PR #37 |
-| 3 | Áudio longo no AssemblyAI e cota em horas | pendente | — |
+| 3 | Áudio longo no AssemblyAI e cota em horas | feito | `feat/long-audio-limits` · PR #38 |
 | 4 | Editor de segmentos | pendente | — |
 | 5 | Modelos de saída por nicho | pendente | — |
 | 6 | Exportação DOCX | pendente | — |
@@ -56,3 +56,11 @@ Decisões do usuário (2026-12-07):
 
   A stack foi parada, com os volumes de teste preservados. O Docker Desktop foi ligado nesta sessão.
 - **PRs abertos aguardando merge do usuário:** #35, #36 e #37, todos para `dev`. As branches seguintes partem de `origin/dev`.
+
+### Tarefa 3 (2026-12-07)
+- **Novos padrões:** 3 h e 1 GB por arquivo, com teto técnico de 4 h e 2 GB (`AUDIO_SECONDS_CAP` e `UPLOAD_MB_CAP` em `config.py`).
+- **Cota mensal em horas:** já existia (`monthly_usagi_seconds` em `PLAN_POLICIES_JSON`). Não foi alterada.
+- **Teste real:** imagem de nuvem com MP4 de 63 min. Conversão em 6 s, AssemblyAI em 25 s, 200 segmentos.
+- **Gasto acumulado no AssemblyAI:** cerca de US$0,63.
+- **Integração (PG + Redis):** 99 testes ok. Três testes de `test_beta_journey_runtime.py` falham também em `origin/dev`, porque exigem o compose de homologação. É dívida que já existia.
+- **Observação:** há branches locais com commits fora de `dev` e sem PR (de 02/12): `fix/beta-transcription-readiness-20261202`, `dot/beta-live-transcription-status` e `dot/beta-ux-readiness`. Não foram tocados.
