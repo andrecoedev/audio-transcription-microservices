@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import toast from 'react-hot-toast'
 import Button from '../components/Button'
+import SegmentEditor from '../components/SegmentEditor'
 import { audioService } from '../services/audioService'
 import MeetingIntelligencePanel from '../components/MeetingIntelligencePanel'
 import MeetingActionsPanel from '../components/MeetingActionsPanel'
@@ -27,6 +28,7 @@ export default function MeetingDetail() {
   const [editingTitle, setEditingTitle] = useState(false)
   const [speakerNames, setSpeakerNames] = useState({})
   const [error, setError] = useState(false)
+  const [editingIndex, setEditingIndex] = useState(null)
   const [query, setQuery] = useState('')
   const [mobileView, setMobileView] = useState('transcript')
   const [focusedSegment, setFocusedSegment] = useState(null)
@@ -90,6 +92,15 @@ export default function MeetingDetail() {
       toast.success('Falante atualizado')
       await load()
     } catch { toast.error('Erro ao atualizar falante') }
+  }
+
+  const saveSegment = async (index, changes) => {
+    const updated = await audioService.updateSegment(id, index, changes)
+    setTranscript(current => ({
+      ...current,
+      segments: current.segments.map(segment => segment.index === index ? { ...segment, ...updated } : segment),
+    }))
+    setEditingIndex(null)
   }
 
   const remove = async () => {
@@ -196,8 +207,20 @@ export default function MeetingDetail() {
               data-evidence={focusedSegment?.meetingId === id && focusedSegment.segmentId === segmentId}>
               <time dateTime={`PT${segment.start || 0}S`}>{formatSeconds(Number(segment.start || 0), 2)}</time>
               <div>
-                <span className="editorial-speaker">{segment.speaker_display_name || segment.speaker || 'Falante'}</span>
-                <p>{segment.text}</p>
+                {editingIndex !== null && editingIndex === segment.index
+                  ? <SegmentEditor segment={segment} speakers={meeting.speakers}
+                    onSave={changes => saveSegment(segment.index, changes)} onCancel={() => setEditingIndex(null)} />
+                  : <>
+                    <span className="editorial-speaker">{segment.speaker_display_name || segment.speaker || 'Falante'}</span>
+                    {segment.edited && <span className="ml-2 rounded bg-gray-100 px-1.5 py-0.5 text-xs text-gray-600"
+                      title={segment.original_text ? `Original: ${segment.original_text}` : undefined}>editado</span>}
+                    <p>{segment.text}</p>
+                    {segment.edited && segment.original_text && <details className="text-xs text-gray-500">
+                      <summary className="cursor-pointer">ver original</summary>
+                      <p>{segment.original_text}</p>
+                    </details>}
+                    {segment.index != null && <Button type="button" variant="outline" size="sm" onClick={() => setEditingIndex(segment.index)}>Editar</Button>}
+                  </>}
               </div>
             </article>
           })}
