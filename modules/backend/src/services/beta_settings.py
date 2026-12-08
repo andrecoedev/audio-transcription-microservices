@@ -11,7 +11,7 @@ from fastapi import HTTPException
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from sqlalchemy.exc import IntegrityError
 
-from ..config import settings
+from ..config import AUDIO_SECONDS_CAP, UPLOAD_MB_CAP, settings
 from ..models import (PlatformProviderBudget, PlatformProviderCall, BetaAccessGrant,
                       TranscriptionReservation, User, AuditEvent)
 from .audit import append_audit_event
@@ -26,8 +26,8 @@ class BetaPolicy(BaseModel):
     round_name: str = Field(default="Beta fechado", min_length=1, max_length=80, pattern=r"^[^\x00-\x1f\x7f]+$")
     max_participants: int = Field(default=5, ge=1, le=5)
     quota_minutes: int = Field(default=600, ge=0, le=600)
-    max_audio_seconds: int = Field(default=600, ge=1, le=600)
-    max_upload_mb: int = Field(default=100, ge=1, le=100)
+    max_audio_seconds: int = Field(default=3 * 3600, ge=1, le=AUDIO_SECONDS_CAP)
+    max_upload_mb: int = Field(default=1024, ge=1, le=UPLOAD_MB_CAP)
     max_stored_bytes: int = Field(default=0, ge=0, le=1099511627776)
     max_queued_per_account: int = Field(default=2, ge=1, le=100)
     max_processing_per_account: int = Field(default=1, ge=1, le=10)
@@ -87,7 +87,7 @@ def initialize_policy(db, *, version, confirmed, actor_user_id):
             raise ValueError("Round quota must use whole minutes")
         policy = BetaPolicy(max_participants=settings.AAI_BETA_MAX_USERS,
             quota_minutes=settings.AAI_BETA_ROUND_SECONDS // 60,
-            max_audio_seconds=min(limits.max_audio_seconds or 600, settings.AAI_MAX_AUDIO_SECONDS),
+            max_audio_seconds=min(limits.max_audio_seconds or settings.AAI_MAX_AUDIO_SECONDS, settings.AAI_MAX_AUDIO_SECONDS),
             max_upload_mb=settings.PUBLIC_MAX_UPLOAD_MB, max_stored_bytes=limits.max_stored_bytes,
             max_queued_per_account=limits.max_queued_jobs or 2,
             max_processing_per_account=limits.max_processing_jobs or 1,
@@ -142,7 +142,7 @@ def update_policy(db, *, section, changes, version, confirmed, actor_user_id):
     for key, value in changed.items():
         if key in POLICY_FIELDS:
             data[POLICY_FIELDS[key]] = value
-    if (("limits.max_audio_seconds" in changed and data["max_audio_seconds"] > min(600, settings.AAI_MAX_AUDIO_SECONDS))
+    if (("limits.max_audio_seconds" in changed and data["max_audio_seconds"] > settings.AAI_MAX_AUDIO_SECONDS)
         or ("limits.max_upload_mb" in changed and data["max_upload_mb"] > settings.MAX_UPLOAD_SIZE_MB)):
         raise HTTPException(422, "O limite solicitado excede a capacidade técnica configurada neste ambiente.")
     try:

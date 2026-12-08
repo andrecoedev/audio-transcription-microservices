@@ -8,6 +8,10 @@ from decimal import Decimal
 
 from .utils.upload_formats import DEFAULT_ALLOWED_EXTENSIONS, SUPPORTED_UPLOAD_EXTENSIONS
 
+# Technical ceilings for meeting-length files; plans and admin policy stay below them.
+AUDIO_SECONDS_CAP = 4 * 3600
+UPLOAD_MB_CAP = 2048
+
 
 class Settings(BaseSettings):
     # Empty policies deny new processing; no invented commercial allowance.
@@ -68,8 +72,8 @@ class Settings(BaseSettings):
     AAI_BETA_MAX_USERS: int = Field(default=5, ge=1, le=5)
     AAI_PLATFORM_MAX_PROCESSING: int = Field(default=1, ge=1, le=10)
     AAI_PLATFORM_MAX_QUEUED: int = Field(default=10, ge=1, le=100)
-    AAI_MAX_AUDIO_SECONDS: int = Field(default=600, ge=1, le=600)
-    AAI_TIMEOUT_SECONDS: int = Field(default=180, ge=10, le=240)
+    AAI_MAX_AUDIO_SECONDS: int = Field(default=3 * 3600, ge=1, le=AUDIO_SECONDS_CAP)
+    AAI_TIMEOUT_SECONDS: int = Field(default=900, ge=10, le=3600)
     AAI_HTTP_TIMEOUT_SECONDS: int = Field(default=30, ge=1, le=60)
     AAI_POLL_INTERVAL_SECONDS: float = Field(default=3, ge=1, le=30)
     GEMINI_API_KEY_CONFIGURED: bool = Field(default=False)
@@ -117,9 +121,9 @@ class Settings(BaseSettings):
     JOB_RATE_LIMIT_PER_USER: int = Field(default=30)
     PRIVACY_EXPORT_RATE_LIMIT_PER_USER: int = Field(default=5, ge=1)
     SIGNUP_RATE_LIMIT_PER_IP: int = Field(default=5, ge=1)
-    PUBLIC_MAX_UPLOAD_MB: int = Field(default=100, ge=1, le=100)
-    PUBLIC_MAX_AUDIO_SECONDS: int = Field(default=600, ge=1, le=600)
-    PUBLIC_JOB_TIMEOUT_SECONDS: int = Field(default=300, ge=60, le=1800)
+    PUBLIC_MAX_UPLOAD_MB: int = Field(default=1024, ge=1, le=UPLOAD_MB_CAP)
+    PUBLIC_MAX_AUDIO_SECONDS: int = Field(default=3 * 3600, ge=1, le=AUDIO_SECONDS_CAP)
+    PUBLIC_JOB_TIMEOUT_SECONDS: int = Field(default=1800, ge=60, le=3600)
     PUBLIC_JOB_RATE_LIMIT_PER_IP: int = Field(default=3, ge=1)
     PUBLIC_JOB_RATE_LIMIT_GLOBAL: int = Field(default=10, ge=1)
     GUEST_SESSION_RATE_LIMIT_PER_IP: int = Field(default=5, ge=1)

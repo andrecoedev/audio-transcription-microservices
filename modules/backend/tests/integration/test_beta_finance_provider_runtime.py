@@ -172,6 +172,8 @@ def _run_real_rq(factory, monkeypatch, transcription_id, *, fail_after_submissio
 
 
 def test_real_rq_revalidates_new_admin_policy_before_provider_submission(postgres_session_factory, monkeypatch, tmp_path):
+    if not os.getenv("P2A_TEST_REDIS_URL"):
+        pytest.skip("P2A_TEST_REDIS_URL is required for the isolated real RQ integration test")
     from src.services.beta_settings import read_policy, update_policy
     configure_platform(monkeypatch)
     path = tmp_path / "synthetic-paused.wav"
